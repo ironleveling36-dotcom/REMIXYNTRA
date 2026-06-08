@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Myntra Order Bot</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+
+<!-- ── SCREENS ──────────────────────────────────────────────────────────────── -->
+
+<!-- HOME -->
+<div id="screen-home" class="screen active">
+  <div class="hero">
+    <div class="hero-icon">🛍️</div>
+    <h1>Myntra Order Bot</h1>
+    <p class="subtitle">Shop smarter, automate orders</p>
+  </div>
+  <div class="menu-grid">
+    <button class="menu-card" onclick="App.go('screen-new-order')">
+      <span class="card-icon">🛒</span>
+      <span class="card-label">New Order</span>
+    </button>
+    <button class="menu-card" onclick="App.go('screen-accounts')">
+      <span class="card-icon">👤</span>
+      <span class="card-label">Accounts</span>
+    </button>
+    <button class="menu-card" onclick="App.go('screen-coupons')">
+      <span class="card-icon">🎟️</span>
+      <span class="card-label">Coupons</span>
+    </button>
+    <button class="menu-card" onclick="App.go('screen-orders')">
+      <span class="card-icon">📦</span>
+      <span class="card-label">My Orders</span>
+    </button>
+  </div>
+</div>
+
+<!-- ACCOUNTS -->
+<div id="screen-accounts" class="screen">
+  <div class="topbar">
+    <button class="back-btn" onclick="App.back()">‹</button>
+    <h2>Saved Accounts</h2>
+    <button class="icon-btn" onclick="App.go('screen-add-account')">＋</button>
+  </div>
+  <div id="accounts-list" class="list-container">
+    <div class="empty-state">Loading...</div>
+  </div>
+</div>
+
+<!-- ADD ACCOUNT -->
+<div id="screen-add-account" class="screen">
+  <div class="topbar">
+    <button class="back-btn" onclick="App.back()">‹</button>
+    <h2>Add Account</h2>
+    <span></span>
+  </div>
+  <div class="form-body">
+    <label>Mobile Number</label>
+    <div class="phone-input-wrap">
+      <span class="country-code">+91</span>
+      <input id="add-phone" type="tel" placeholder="9876543210" maxlength="10" inputmode="numeric">
+    </div>
+    <label>Nickname (optional)</label>
+    <input id="add-nickname" type="text" placeholder="e.g. My Account">
+    <button class="btn-primary" onclick="Accounts.startLogin()">Send OTP</button>
+  </div>
+</div>
+
+<!-- OTP -->
+<div id="screen-otp" class="screen">
+  <div class="topbar">
+    <button class="back-btn" onclick="App.back()">‹</button>
+    <h2>Enter OTP</h2>
+    <span></span>
+  </div>
+  <div class="form-body">
+    <p class="hint">OTP sent to <strong id="otp-phone-label"></strong></p>
+    <label>Enter 4-digit OTP</label>
+    <input id="otp-input" type="tel" placeholder="• • • •" maxlength="6" inputmode="numeric"
+           class="otp-field">
+    <button class="btn-primary" onclick="Accounts.verifyOtp()">Verify OTP</button>
+    <button class="btn-ghost" onclick="Accounts.startLogin(true)">Resend OTP</button>
+  </div>
+</div>
+
+<!-- NEW ORDER - SELECT ACCOUNT -->
+<div id="screen-new-order" class="screen">
+  <div class="topbar">
+    <button class="back-btn" onclick="App.back()">‹</button>
+    <h2>Select Account</h2>
+    <span></span>
+  </div>
+  <div id="order-accounts-list" class="list-container">
+    <div class="empty-state">Loading...</div>
+  </div>
+</div>
+
+<!-- NEW ORDER - PRODUCT URL -->
+<div id="screen-product-url" class="screen">
+  <div class="topbar">
+    <button class="back-btn" onclick="App.back()">‹</button>
+    <h2>Product URL</h2>
+    <span></span>
+  </div>
+  <div class="form-body">
+    <p class="hint">Paste a Myntra product link</p>
+    <textarea id="product-url-input" placeholder="https://www.myntra.com/..." rows="3"></textarea>
+    <button class="btn-primary" onclick="Order.fetchProduct()">Fetch Product</button>
+  </div>
+</div>
+
+<!-- NEW ORDER - PRODUCT DETAIL -->
+<div id="screen-product-detail" class="screen">
+  <div class="topbar">
+    <button class="back-btn" onclick="App.back()">‹</button>
+    <h2>Select Size</h2>
+    <span></span>
+  </div>
+  <div class="product-card">
+    <img id="product-img" src="" alt="" class="product-thumb" onerror="this.style.display='none'">
+    <div class="product-info">
+      <div id="product-title" class="product-title"></div>
+      <div class="product-prices">
+        <span id="product-price" class="price-now"></span>
+        <span id="product-original" class="price-orig"></span>
+        <span id="product-discount" class="discount-badge"></span>
+      </div>
+    </div>
+  </div>
+  <div class="section-label">Available Sizes</div>
+  <div id="size-buttons" class="size-grid"></div>
+  <div class="section-label sold-label">Sold Out</div>
+  <div id="size-sold" class="size-grid"></div>
+</div>
+
+<!-- NEW ORDER - COUPONS -->
+<div id="screen-coupons-select" class="screen">
+  <div class="topbar">
+    <button class="back-btn" onclick="App.back()">‹</button>
+    <h2>Apply Coupons</h2>
+    <span class="selected-count" id="coupon-count">0 selected</span>
+  </div>
+  <p class="hint pad">Select one or more coupons to apply:</p>
+  <div id="coupon-select-list" class="list-container"></div>
+  <div class="bottom-bar">
+    <button class="btn-ghost" onclick="Order.skipCoupons()">Skip</button>
+    <button class="btn-primary" onclick="Order.applyCoupons()">Continue →</button>
+  </div>
+</div>
+
+<!-- NEW ORDER - ADDRESS -->
+<div id="screen-address" class="screen">
+  <div class="topbar">
+    <button class="back-btn" onclick="App.back()">‹</button>
+    <h2>Delivery Address</h2>
+    <span></span>
+  </div>
+  <p class="hint pad">Select your saved Myntra address:</p>
+  <div id="address-list" class="list-container">
+    <div class="address-item" onclick="Order.selectAddress(0)">
+      <span class="addr-icon">📍</span>
+      <div>
+        <div class="addr-label">Saved Address 1</div>
+        <div class="addr-sub">First address on your Myntra account</div>
+      </div>
+    </div>
+    <div class="address-item" onclick="Order.selectAddress(1)">
+      <span class="addr-icon">📍</span>
+      <div>
+        <div class="addr-label">Saved Address 2</div>
+        <div class="addr-sub">Second address on your Myntra account</div>
+      </div>
+    </div>
+    <div class="address-item" onclick="Order.selectAddress(2)">
+      <span class="addr-icon">📍</span>
+      <div>
+        <div class="addr-label">Saved Address 3</div>
+        <div class="addr-sub">Third address on your Myntra account</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- NEW ORDER - PAYMENT -->
+<div id="screen-payment" class="screen">
+  <div class="topbar">
+    <button class="back-btn" onclick="App.back()">‹</button>
+    <h2>Payment</h2>
+    <span></span>
+  </div>
+  <div class="order-summary" id="order-summary-box"></div>
+  <div class="section-label pad">Payment Method</div>
+  <div class="payment-option selected" onclick="Order.confirmOrder()">
+    <span class="pay-icon">💵</span>
+    <div>
+      <div class="pay-label">Cash on Delivery</div>
+      <div class="pay-sub">Pay when your order arrives</div>
+    </div>
+    <span class="pay-check">✓</span>
+  </div>
+  <div class="bottom-bar">
+    <button class="btn-primary full" onclick="Order.confirmOrder()">Place Order →</button>
+  </div>
+</div>
+
+<!-- NEW ORDER - PROGRESS -->
+<div id="screen-progress" class="screen">
+  <div class="topbar">
+    <button class="back-btn invisible">‹</button>
+    <h2>Placing Order</h2>
+    <span></span>
+  </div>
+  <div class="progress-body">
+    <div class="progress-animation">
+      <div class="spinner"></div>
+    </div>
+    <div id="progress-steps" class="steps-list"></div>
+    <button class="btn-danger" id="cancel-btn" onclick="Order.cancel()">Cancel</button>
+  </div>
+</div>
+
+<!-- RESULT -->
+<div id="screen-result" class="screen">
+  <div class="result-body">
+    <div id="result-icon" class="result-icon"></div>
+    <h2 id="result-title"></h2>
+    <p  id="result-message"></p>
+    <div id="coupon-results-list" class="coupon-results"></div>
+    <div id="result-order-id" class="order-id-box" style="display:none"></div>
+    <button class="btn-primary" onclick="App.go('screen-home')">Back to Home</button>
+  </div>
+</div>
+
+<!-- COUPONS MANAGE -->
+<div id="screen-coupons" class="screen">
+  <div class="topbar">
+    <button class="back-btn" onclick="App.back()">‹</button>
+    <h2>Coupons</h2>
+    <button class="icon-btn" onclick="App.go('screen-add-coupon')">＋</button>
+  </div>
+  <div id="coupons-list" class="list-container">
+    <div class="empty-state">No coupons saved yet.</div>
+  </div>
+</div>
+
+<!-- ADD COUPON -->
+<div id="screen-add-coupon" class="screen">
+  <div class="topbar">
+    <button class="back-btn" onclick="App.back()">‹</button>
+    <h2>Add Coupon</h2>
+    <span></span>
+  </div>
+  <div class="form-body">
+    <label>Coupon Code</label>
+    <input id="new-coupon-code" type="text" placeholder="e.g. SAVE200" style="text-transform:uppercase">
+    <label>Note (optional)</label>
+    <input id="new-coupon-note" type="text" placeholder="e.g. Flat ₹200 off">
+    <button class="btn-primary" onclick="Coupons.add()">Save Coupon</button>
+  </div>
+</div>
+
+<!-- ORDER HISTORY -->
+<div id="screen-orders" class="screen">
+  <div class="topbar">
+    <button class="back-btn" onclick="App.back()">‹</button>
+    <h2>My Orders</h2>
+    <span></span>
+  </div>
+  <div id="orders-list" class="list-container">
+    <div class="empty-state">No orders yet.</div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast" class="toast"></div>
+
+<script src="/static/js/app.js"></script>
+</body>
+</html>
